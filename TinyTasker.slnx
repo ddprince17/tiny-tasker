@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/root/">
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <File Path="src/Directory.Packages.props" />
+    <Project Path="src/TinyTasker.Contracts/TinyTasker.Contracts.csproj" />
+    <Project Path="src/TinyTasker.Core/TinyTasker.Core.csproj" />
+    <Project Path="src/TinyTasker.Extrinsic.TodoDb.Contracts/TinyTasker.Extrinsic.TodoDb.Contracts.csproj" />
+    <Project Path="src/TinyTasker.Extrinsic.TodoDb/TinyTasker.Extrinsic.TodoDb.csproj" />
+    <Project Path="src/TinyTasker.Web/TinyTasker.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Packages.props" />
+    <Project Path="tests/TinyTasker.Core.Tests/TinyTasker.Core.Tests.csproj" />
+  </Folder>
+</Solution>

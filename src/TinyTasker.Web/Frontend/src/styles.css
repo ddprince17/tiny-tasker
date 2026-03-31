@@ -1,0 +1,47 @@
+@import "tailwindcss" source(none);
+@source "./";
+@source "../../Views";
+
+@theme {
+  --font-display: "Iowan Old Style", "Book Antiqua", "Palatino Linotype", serif;
+  --font-sans: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    @apply bg-[#ece2d4];
+  }
+
+  body {
+    @apply m-0 min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(203,111,47,0.16),transparent_22%),radial-gradient(circle_at_top_right,rgba(31,79,82,0.1),transparent_24%),linear-gradient(180deg,#f7f1e8_0%,#ece2d4_100%)] text-stone-900 antialiased;
+  }
+
+  tinytasker-overview,
+  tinytasker-creator,
+  tinytasker-board {
+    @apply block;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    @apply font-sans;
+  }
+
+  ::selection {
+    @apply bg-[#1f4f52] text-[#f8f2e8];
+  }
+}
+
+@layer components {
+  .tinytasker-multiline-ellipsis {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: break-word;
+  }
+}

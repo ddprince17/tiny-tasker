@@ -1,0 +1,14 @@
+@{
+    ViewData["Title"] = "TinyTasker";
+    var todoItemsBaseUrl = Url.RouteUrl(TinyTasker.Web.Controllers.TodoItemsController.CollectionRouteName);
+}
+
+<section class="mx-auto mt-6 max-w-7xl px-4 md:px-6 lg:px-8">
+    <tinytasker-overview api-url="@todoItemsBaseUrl"></tinytasker-overview>
+</section>
+
+<section class="mx-auto my-6 max-w-7xl px-4 md:px-6 lg:px-8">
+    <div class="space-y-6">
+        <tinytasker-board api-url="@todoItemsBaseUrl"></tinytasker-board>
+    </div>
+</section>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\TinyTasker.Contracts\TinyTasker.Contracts.csproj" />
+  </ItemGroup>
+</Project>
