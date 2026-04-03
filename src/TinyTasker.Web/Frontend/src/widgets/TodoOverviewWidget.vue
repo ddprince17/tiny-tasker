@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
+import { useTodoListQuery } from "../queries/useTodoDashboardQuery";
 import { useTodoDashboardStore } from "../stores/useTodoDashboardStore";
 
 const props = defineProps<{
@@ -7,10 +8,14 @@ const props = defineProps<{
 }>();
 
 const store = useTodoDashboardStore();
+const todoListQuery = useTodoListQuery();
 
-const liveTaskCountLabel = computed(() => `${store.liveTaskCount}${store.hasMoreItems ? "+" : ""}`);
-const completedCountLabel = computed(() => `${store.listPage.summary.completed}${store.hasMoreItems ? "+" : ""}`);
-const overdueCountLabel = computed(() => `${store.listPage.summary.overdue}${store.hasMoreItems ? "+" : ""}`);
+const activeTaskCountLabel = computed(() => {
+  const activeCount = Math.max(0, todoListQuery.liveTaskCount.value - todoListQuery.summary.value.overdue);
+  return `${activeCount}${todoListQuery.hasMoreItems.value ? "+" : ""}`;
+});
+const completedCountLabel = computed(() => `${todoListQuery.summary.value.completed}${todoListQuery.hasMoreItems.value ? "+" : ""}`);
+const overdueCountLabel = computed(() => `${todoListQuery.summary.value.overdue}${todoListQuery.hasMoreItems.value ? "+" : ""}`);
 
 onMounted(() => {
   store.configureApi(props.apiUrl);
@@ -29,8 +34,8 @@ onMounted(() => {
 
     <div class="grid gap-3 sm:grid-cols-3">
       <article class="rounded-[1.35rem] border border-stone-900/8 bg-[#fffaf4] p-4">
-        <span class="text-[0.68rem] uppercase tracking-[0.28em] text-stone-500">Live tasks</span>
-        <strong class="mt-2 block font-display text-3xl text-[#1f4f52]">{{ liveTaskCountLabel }}</strong>
+        <span class="text-[0.68rem] uppercase tracking-[0.28em] text-stone-500">Active</span>
+        <strong class="mt-2 block font-display text-3xl text-[#1f4f52]">{{ activeTaskCountLabel }}</strong>
       </article>
       <article class="rounded-[1.35rem] border border-stone-900/8 bg-[#fffaf4] p-4">
         <span class="text-[0.68rem] uppercase tracking-[0.28em] text-stone-500">Completed</span>

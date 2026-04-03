@@ -2,6 +2,7 @@
 import { reactive } from "vue";
 import { TodoPriority, type TodoPriorityValue, todoPriorityOptions } from "../models/todoEnums";
 import type { CreateTodoItemPayload } from "../models/todoTypes";
+import { useTodoListMutations } from "../queries/useTodoDashboardQuery";
 import { useTodoDashboardStore } from "../stores/useTodoDashboardStore";
 
 const props = defineProps<{
@@ -10,6 +11,7 @@ const props = defineProps<{
 
 const store = useTodoDashboardStore();
 store.configureApi(props.apiUrl);
+const todoListMutations = useTodoListMutations(() => store.apiBaseUrl);
 
 interface TodoCreatorForm {
   title: string;
@@ -33,7 +35,7 @@ async function createItem(): Promise<void> {
     priority: form.priority
   };
 
-  await store.createItem(payload);
+  await todoListMutations.createItem(payload);
 
   form.title = "";
   form.description = "";
@@ -50,8 +52,8 @@ async function createItem(): Promise<void> {
         <h3 class="font-display text-2xl">New task</h3>
         <p class="mt-2 max-w-2xl text-sm leading-6 text-stone-600">Capture the next piece of work without breaking the flow of the board.</p>
       </div>
-      <button type="submit" :disabled="store.saving" class="rounded-full bg-[#1f4f52] px-4 py-2.5 text-sm font-medium text-[#f7f0e4] transition hover:-translate-y-0.5 hover:bg-[#173d3f] disabled:cursor-wait disabled:opacity-60">
-        {{ store.saving ? "Saving..." : "Add Task" }}
+      <button type="submit" :disabled="todoListMutations.isSaving.value" class="rounded-full bg-[#1f4f52] px-4 py-2.5 text-sm font-medium text-[#f7f0e4] transition hover:-translate-y-0.5 hover:bg-[#173d3f] disabled:cursor-wait disabled:opacity-60">
+        {{ todoListMutations.isSaving.value ? "Saving..." : "Add Task" }}
       </button>
     </div>
 

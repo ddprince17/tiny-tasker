@@ -1,13 +1,13 @@
 # TinyTasker
 
-Small ASP.NET MVC + Vue task management application built with a clean layered structure and EF Core InMemory persistence.
+Small ASP.NET MVC + Vue task management application built with a clean layered structure, SQLite persistence, EF Core migrations, and Vue Query powered frontend data fetching.
 
 ## Solution structure
 
 - `src/TinyTasker.Contracts`: shared contracts, todo models, internal result models, requests, queries, and configuration options.
 - `src/TinyTasker.Core`: application/business logic and service registration.
 - `src/TinyTasker.Extrinsic.TodoDb.Contracts`: database-specific contracts for the todo persistence boundary.
-- `src/TinyTasker.Extrinsic.TodoDb`: EF Core InMemory persistence, seeding, and repository implementation.
+- `src/TinyTasker.Extrinsic.TodoDb`: SQLite persistence, EF Core migrations, seeding, and repository implementation.
 - `src/TinyTasker.Web`: MVC host, API controllers, API view models, exception handling, built-in OpenAPI document generation, Swashbuckle UI, health checks, and the Vue host pages.
 - `src/TinyTasker.Web/Frontend`: Vue 3 + Vite + Tailwind source for multiple custom-element web components.
 - `tests/TinyTasker.Core.Tests`: core-layer service tests.
@@ -18,10 +18,11 @@ Small ASP.NET MVC + Vue task management application built with a clean layered s
 
 ## Setup
 
-1. Restore backend dependencies:
+1. Restore backend dependencies and local tools:
 
    ```bash
    dotnet restore TinyTasker.slnx
+   dotnet tool restore
    ```
 
 2. Install frontend dependencies:
@@ -48,6 +49,8 @@ Small ASP.NET MVC + Vue task management application built with a clean layered s
    dotnet run --project src/TinyTasker.Web/TinyTasker.Web.csproj
    ```
 
+   The application applies the SQLite migrations automatically on startup and then seeds starter data when the database is empty.
+
 5. Open the site and API docs:
    - App: `https://localhost:6913/` or the launch URL emitted by ASP.NET
    - OpenAPI document: `/openapi/v1.json`
@@ -67,7 +70,8 @@ Small ASP.NET MVC + Vue task management application built with a clean layered s
 
 - `tinytasker-overview`: summary and headline metrics.
 - `tinytasker-board`: filtering, task creation modal, and task board interactions.
-- The widgets share a small store and API client, but each is mounted through its own custom element so one or many `.cshtml` files can compose them independently.
+- The widgets share a small Pinia store for UI state, and use Vue Query for API fetching, caching, pagination, invalidation, and error handling.
+- Each widget is mounted through its own custom element so one or many `.cshtml` files can compose them independently.
 - This reduces the large-SPA white-page effect because MVC can render the page structure immediately while each widget hydrates on its own.
 - The API URL is rendered by MVC into the custom-element properties so backend route changes flow through without hardcoded frontend endpoints.
 
@@ -76,9 +80,10 @@ Small ASP.NET MVC + Vue task management application built with a clean layered s
 - The backend follows a light clean architecture to keep business logic out of controllers and EF Core details out of the application layer.
 - API-facing shapes are owned by `TinyTasker.Web/ViewModels`, while `TinyTasker.Contracts` keeps internal request/query/result contracts for the core layer.
 - Shared MSBuild properties and central package versions are intentionally split between `src` and `tests` so runtime concerns and test concerns remain explicit and easy to inspect independently.
-- EF Core InMemory was chosen to satisfy the exercise constraint and keep local setup friction low.
+- SQLite plus EF Core migrations make the app reproducible for reviewers while still keeping local setup simple.
+- `DateTimeOffset` values are persisted in SQLite using EF Core value converters so ordering and querying stay supported despite SQLite limitations.
 - The Vue app lives inside `TinyTasker.Web/Frontend` as requested, then builds into `wwwroot/dist` so MVC can host it directly without a separate Node runtime in production.
-- Tailwind is used for layout and styling so the frontend stays component-focused and easy to extend.
+- Tailwind is used for layout and styling so the frontend stays component-focused and easy to extend, and Vue Query manages server-state concerns separately from UI state.
 - The frontend is intentionally split into Vue-backed custom elements instead of a single large page app so individual Razor views can opt into only the widgets they need.
 - The board uses incremental loading. The overview counters reflect the currently loaded records for the active filters, and a trailing `+` indicates that more matching records exist beyond the loaded set.
 
@@ -87,21 +92,23 @@ Small ASP.NET MVC + Vue task management application built with a clean layered s
 - Built-in ASP.NET OpenAPI document generation with Swashbuckle UI for discoverability.
 - Problem Details based exception handling.
 - Health check endpoint.
+- SQLite persistence with committed EF Core migrations.
 - Seed data for immediate usability.
 - Filtering, archiving, completion toggling, and simple workflow transitions.
+- Vue Query based caching, invalidation, loading states, and mutation error handling.
 - Layered abstractions that keep the persistence implementation replaceable.
 
 ## Trade-offs and assumptions
 
-- The app uses EF Core InMemory, so persistence is reset on restart and no concurrent multi-instance guarantees exist.
 - I kept the architecture intentionally compact instead of adding mediator pipelines, validators, and repository factories that would be heavier than this scope requires.
 - The Vue frontend is built into static assets via Vite. That is a pragmatic middle ground between a fully separate SPA deployment and a purely server-rendered MVC UI.
 - The current summary counts are derived from the loaded result set rather than the full filtered dataset, which avoids repeated count queries but means the UI intentionally communicates partial totals with a `+` indicator when more records remain.
+- SQLite is intentionally a lightweight production-adjacent default for the assessment, but it would likely be replaced with SQL Server or PostgreSQL for a real multi-user deployment.
 - Authentication and authorization are not included, but the API surface is structured so policies can be added later.
 
 ## Scalability and future work
 
-- Replace InMemory with SQL Server or PostgreSQL and add EF migrations.
+- Replace SQLite with SQL Server or PostgreSQL if the application needs stronger concurrent write characteristics or operational tooling.
 - Add optimistic concurrency, audit history, and soft-delete retention policies.
 - Add authentication, per-user task ownership, and authorization policies.
 - Add request validation pipelines, pagination, and richer filtering/sorting.

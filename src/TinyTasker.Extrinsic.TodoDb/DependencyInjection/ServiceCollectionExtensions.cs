@@ -1,6 +1,6 @@
 using TinyTasker.Extrinsic.TodoDb.Contracts;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using TinyTasker.Extrinsic.TodoDb.Data;
 
 // ReSharper disable CheckNamespace
@@ -16,10 +16,14 @@ public static class ServiceCollectionExtensions
     /// Adds the todo database extrinsic services.
     /// </summary>
     /// <param name="services">The service collection.</param>
+    /// <param name="configuration">The application configuration.</param>
     /// <returns>The same service collection.</returns>
-    public static IServiceCollection AddTodoDbExtrinsic(this IServiceCollection services)
+    public static IServiceCollection AddTodoDbExtrinsic(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddDbContext<TodoDbContext>(options => options.UseInMemoryDatabase("todo-management"));
+        var connectionString = configuration.GetConnectionString("TodoDb")
+            ?? "Data Source=tinytasker.db";
+
+        services.AddDbContext<TodoDbContext>(options => options.UseSqlite(connectionString));
         services.AddScoped<ITodoItemRepository, TodoItemRepository>();
         services.AddScoped<TodoDatabaseSeeder>();
 

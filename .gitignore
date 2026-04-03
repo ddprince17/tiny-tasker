@@ -651,4 +651,6 @@ FodyWeavers.xsd
 # Additional files built by Visual Studio
 
 # End of https://www.toptal.com/developers/gitignore/api/visualstudio,jetbrains+all,git,vuejs,node
+
 src/TinyTasker.Web/wwwroot/dist/
+src/TinyTasker.Web/tinytasker*.db*

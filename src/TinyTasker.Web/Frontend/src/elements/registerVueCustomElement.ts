@@ -1,4 +1,6 @@
 import { createApp, h, type App, type Component } from "vue";
+import { VueQueryPlugin } from "@tanstack/vue-query";
+import { getQueryClient } from "../queries/queryClientInstance";
 import { getPinia } from "../stores/piniaInstance";
 
 type ElementPropsFactory<TProps extends Record<string, unknown>> = (element: HTMLElement) => TProps;
@@ -34,6 +36,7 @@ export function registerVueCustomElement<TProps extends Record<string, unknown>>
           render: () => h(component, getProps(this))
         });
         this.app.use(getPinia());
+        this.app.use(VueQueryPlugin, { queryClient: getQueryClient() });
         this.app.mount(this.mountPoint);
       }
 

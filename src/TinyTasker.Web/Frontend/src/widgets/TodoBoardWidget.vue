@@ -2,6 +2,7 @@
 import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from "vue";
 import { TodoPriority, type TodoPriorityValue, type TodoStatusValue, TodoStatus, todoPriorityOptions, todoStatusDisplayOptions, todoStatusOptions } from "../models/todoEnums";
 import type { CreateTodoItemPayload, TodoFilters, TodoItem, UpdateTodoItemPayload } from "../models/todoTypes";
+import { useTodoListMutations, useTodoListQuery } from "../queries/useTodoDashboardQuery";
 import { useTodoDashboardStore } from "../stores/useTodoDashboardStore";
 
 const props = defineProps({
@@ -16,7 +17,8 @@ const props = defineProps({
 });
 
 const store = useTodoDashboardStore();
-store.configureApi(props.apiUrl);
+const todoListQuery = useTodoListQuery();
+const todoListMutations = useTodoListMutations(computed(() => store.apiBaseUrl));
 
 interface TodoCreatorForm {
   title: string;
@@ -44,7 +46,7 @@ const createForm = reactive<TodoCreatorForm>({
 const statusLabelMap = new Map<TodoStatusValue, string>(todoStatusDisplayOptions.map((option) => [option.value, option.label]));
 const priorityLabelMap = new Map<TodoPriorityValue, string>(todoPriorityOptions.map((option) => [option.value, option.label]));
 
-const rows = computed<TodoItem[]>(() => store.listPage.items);
+const rows = computed<TodoItem[]>(() => todoListQuery.items.value);
 let searchDebounceHandle: number | null = null;
 let originalBodyOverflow = "";
 
@@ -86,8 +88,6 @@ async function applyFilters(): Promise<void> {
     priority: filters.priority,
     includeArchived: filters.includeArchived
   });
-
-  await store.fetchListPage();
 }
 
 async function applyFiltersFromEnter(): Promise<void> {
@@ -108,7 +108,7 @@ async function moveTo(status: TodoStatusValue, item: TodoItem): Promise<void> {
     status
   };
 
-  await store.updateWorkflow(item.id, payload);
+  await todoListMutations.updateItem(item.id, payload);
 }
 
 async function createItem(): Promise<void> {
@@ -119,7 +119,7 @@ async function createItem(): Promise<void> {
     priority: createForm.priority
   };
 
-  await store.createItem(payload);
+  await todoListMutations.createItem(payload);
   resetCreateForm();
   closeCreateModal();
 }
@@ -133,9 +133,10 @@ function getPriorityLabel(priority: TodoPriorityValue): string {
 }
 
 onMounted(async () => {
+  store.configureApi(props.apiUrl);
   originalBodyOverflow = document.body.style.overflow;
   filters.includeArchived = props.includeArchivedByDefault;
-  await store.initialize({ includeArchivedByDefault: props.includeArchivedByDefault });
+  store.initialize({ includeArchivedByDefault: props.includeArchivedByDefault });
 });
 
 watch(
@@ -229,8 +230,9 @@ onBeforeUnmount(() => {
         Include archived tasks
       </label>
 
-      <p v-if="store.error" class="rounded-2xl bg-rose-800 px-4 py-3 text-sm text-rose-50 shadow-lg">{{ store.error }}</p>
-      <p v-else-if="store.loading" class="text-sm text-stone-600">Loading items...</p>
+      <p v-if="todoListMutations.errorMessage.value" class="rounded-2xl bg-rose-800 px-4 py-3 text-sm text-rose-50 shadow-lg">{{ todoListMutations.errorMessage.value }}</p>
+      <p v-else-if="todoListQuery.errorMessage.value" class="rounded-2xl bg-rose-800 px-4 py-3 text-sm text-rose-50 shadow-lg">{{ todoListQuery.errorMessage.value }}</p>
+      <p v-else-if="todoListQuery.isLoading.value" class="text-sm text-stone-600">Loading items...</p>
     </section>
 
     <section class="w-full overflow-hidden rounded-[1.8rem] border border-stone-900/10 bg-[#fcf7ef]/92 shadow-[0_18px_45px_rgba(77,56,38,0.06)]">
@@ -271,20 +273,20 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="flex flex-wrap gap-2">
-              <button type="button" class="inline-flex min-h-11 min-w-[9rem] items-center justify-center rounded-full bg-[#1f4f52] px-4 py-2 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-[#f7f0e4] transition hover:-translate-y-0.5 hover:bg-[#173d3f]" @click="store.toggleCompletion(item.id)">
+              <button type="button" class="inline-flex min-h-11 min-w-[9rem] items-center justify-center rounded-full bg-[#1f4f52] px-4 py-2 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-[#f7f0e4] transition hover:-translate-y-0.5 hover:bg-[#173d3f]" @click="todoListMutations.toggleCompletion(item.id)">
                 {{ item.status === TodoStatus.Completed ? "Reopen" : "Complete" }}
               </button>
               <button v-if="item.status === TodoStatus.Backlog" type="button" class="inline-flex min-h-11 min-w-[9rem] items-center justify-center rounded-full bg-[#cb6f2f] px-4 py-2 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-[#fff8ef] transition hover:-translate-y-0.5 hover:bg-[#b15c22]" @click="moveTo(TodoStatus.InProgress, item)">Start</button>
               <button v-if="item.status === TodoStatus.InProgress" type="button" class="inline-flex min-h-11 min-w-[9rem] items-center justify-center rounded-full bg-[#cb6f2f] px-4 py-2 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-[#fff8ef] transition hover:-translate-y-0.5 hover:bg-[#b15c22]" @click="moveTo(TodoStatus.Backlog, item)">Pause</button>
-              <button type="button" class="inline-flex min-h-11 min-w-[9rem] items-center justify-center rounded-full bg-stone-900/8 px-4 py-2 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-stone-700 transition hover:-translate-y-0.5 hover:bg-stone-900/12" @click="store.archiveItem(item.id)">Archive</button>
+              <button type="button" class="inline-flex min-h-11 min-w-[9rem] items-center justify-center rounded-full bg-stone-900/8 px-4 py-2 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-stone-700 transition hover:-translate-y-0.5 hover:bg-stone-900/12" @click="todoListMutations.archiveItem(item.id)">Archive</button>
             </div>
           </article>
         </div>
       </div>
 
-      <div v-if="store.hasMoreItems" class="border-t border-stone-900/10 px-5 py-4">
-        <button type="button" class="rounded-full border border-stone-900/10 bg-white px-4 py-2.5 text-sm text-stone-700 transition hover:border-[#1f4f52]/40 hover:text-[#1f4f52] disabled:opacity-60" :disabled="store.loadingMore" @click="store.loadMore()">
-          {{ store.loadingMore ? "Loading..." : "Load More" }}
+      <div v-if="todoListQuery.hasMoreItems.value" class="border-t border-stone-900/10 px-5 py-4">
+        <button type="button" class="rounded-full border border-stone-900/10 bg-white px-4 py-2.5 text-sm text-stone-700 transition hover:border-[#1f4f52]/40 hover:text-[#1f4f52] disabled:opacity-60" :disabled="todoListQuery.isLoadingMore.value" @click="todoListQuery.loadMore()">
+          {{ todoListQuery.isLoadingMore.value ? "Loading..." : "Load More" }}
         </button>
       </div>
     </section>
@@ -360,8 +362,8 @@ onBeforeUnmount(() => {
           <button type="button" class="inline-flex min-h-11 min-w-[9rem] items-center justify-center rounded-full bg-stone-900/8 px-4 py-2 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-stone-700 transition hover:-translate-y-0.5 hover:bg-stone-900/12" @click="closeCreateModal">
             Cancel
           </button>
-          <button type="submit" :disabled="store.saving" class="inline-flex min-h-11 min-w-[9rem] items-center justify-center rounded-full bg-[#1f4f52] px-4 py-2 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#f7f0e4] transition hover:-translate-y-0.5 hover:bg-[#173d3f] disabled:cursor-wait disabled:opacity-60">
-            {{ store.saving ? "Saving..." : "Save task" }}
+          <button type="submit" :disabled="todoListMutations.isSaving.value" class="inline-flex min-h-11 min-w-[9rem] items-center justify-center rounded-full bg-[#1f4f52] px-4 py-2 text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#f7f0e4] transition hover:-translate-y-0.5 hover:bg-[#173d3f] disabled:cursor-wait disabled:opacity-60">
+            {{ todoListMutations.isSaving.value ? "Saving..." : "Save task" }}
           </button>
         </div>
       </form>
